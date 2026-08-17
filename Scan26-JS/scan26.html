@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Scan26 - Anexos</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        .upload-area {
+            border: 2px dashed #999;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .upload-area.dragover {
+            border-color: #007bff;
+            background: #eef6ff;
+        }
+
+        .upload-area p {
+            margin: 5px 0;
+        }
+
+        .buttons {
+            margin-top: 15px;
+        }
+
+        .scan-button,
+        .download-button {
+            padding: 10px 20px;
+            border: 0;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .scan-button {
+            background: #007bff;
+            color: white;
+        }
+
+        .download-button {
+            background: #28a745;
+            color: white;
+            display: none;
+            margin-left: 10px;
+        }
+
+        .scan-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .attachments {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .attachment {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 10px;
+        }
+
+        .pdf-icon {
+            width: 60px;
+            height: 70px;
+            background: #e53935;
+            color: white;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            cursor: pointer;
+        }
+
+        .pdf-icon::after {
+            content: "PDF";
+            font-size: 12px;
+            font-weight: bold;
+            position: absolute;
+            margin-top: 75px;
+            color: #333;
+        }
+
+        .remove {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 22px;
+            height: 22px;
+            border: 0;
+            border-radius: 50%;
+            background: #dc3545;
+            color: white;
+            cursor: pointer;
+        }
+
+        .message {
+            margin-top: 15px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <h2>Anexos</h2>
+
+
+    <!-- Área para arrastar documentos -->
+
+    <div
+        id="uploadArea"
+        class="upload-area">
+
+        <p>
+            Arraste os documentos para aqui
+        </p>
+
+        <p>
+            ou clique para selecionar
+        </p>
+
+        <p>
+            Apenas PDF
+        </p>
+
+        <input
+            type="file"
+            id="fileInput"
+            accept=".pdf,application/pdf"
+            multiple
+            hidden>
+
+    </div>
+
+
+    <!-- Botões -->
+
+    <div class="buttons">
+
+        <button
+            type="button"
+            id="scanButton"
+            class="scan-button">
+
+            Digitalizar
+
+        </button>
+
+
+        <button
+            type="button"
+            id="downloadButton"
+            class="download-button">
+
+            Baixar digitalizado
+
+        </button>
+
+    </div>
+
+
+    <!-- Mensagem -->
+
+    <div
+        id="message"
+        class="message">
+    </div>
+
+
+    <!-- Anexos -->
+
+    <div
+        id="attachments"
+        class="attachments">
+    </div>
+
+
+    <script src="scan26.js"></script>
+
+    <script>
+
+        /*
+         * =====================================================
+         * SCAN26
+         * =====================================================
+         */
+
+        const scan26 =
+            new Scan26({
+
+                baseUrl:
+                    "http://localhost:5000",
+
+                token:
+                    "manu"
+
+            });
+
+
+        /*
+         * =====================================================
+         * ELEMENTOS
+         * =====================================================
+         */
+
+        const uploadArea =
+            document.getElementById(
+                "uploadArea"
+            );
+
+        const fileInput =
+            document.getElementById(
+                "fileInput"
+            );
+
+        const attachmentsElement =
+            document.getElementById(
+                "attachments"
+            );
+
+        const scanButton =
+            document.getElementById(
+                "scanButton"
+            );
+
+        const downloadButton =
+            document.getElementById(
+                "downloadButton"
+            );
+
+        const messageElement =
+            document.getElementById(
+                "message"
+            );
+
+
+        /*
+         * =====================================================
+         * ANEXOS
+         * =====================================================
+         */
+
+        let attachments = [];
+
+
+        /*
+         * Último documento digitalizado.
+         */
+
+        let scannedFile = null;
+
+
+        /*
+         * =====================================================
+         * CLICAR NA ÁREA
+         * =====================================================
+         */
+
+        uploadArea.addEventListener(
+            "click",
+            function () {
+
+                fileInput.click();
+
+            }
+        );
+
+
+        /*
+         * =====================================================
+         * SELECIONAR FICHEIROS
+         * =====================================================
+         */
+
+        fileInput.addEventListener(
+            "change",
+            function () {
+
+                addFiles(
+                    fileInput.files
+                );
+
+                fileInput.value = "";
+
+            }
+        );
+
+
+        /*
+         * =====================================================
+         * DRAG & DROP
+         * =====================================================
+         */
+
+        uploadArea.addEventListener(
+            "dragover",
+            function (event) {
+
+                event.preventDefault();
+
+                uploadArea.classList.add(
+                    "dragover"
+                );
+
+            }
+        );
+
+
+        uploadArea.addEventListener(
+            "dragleave",
+            function () {
+
+                uploadArea.classList.remove(
+                    "dragover"
+                );
+
+            }
+        );
+
+
+        uploadArea.addEventListener(
+            "drop",
+            function (event) {
+
+                event.preventDefault();
+
+                uploadArea.classList.remove(
+                    "dragover"
+                );
+
+                addFiles(
+                    event.dataTransfer.files
+                );
+
+            }
+        );
+
+
+        /*
+         * =====================================================
+         * ADICIONAR FICHEIROS
+         * =====================================================
+         */
+
+        function addFiles(files) {
+
+            for (
+                let i = 0;
+                i < files.length;
+                i++
+            ) {
+
+                const file =
+                    files[i];
+
+
+                if (
+                    file.type !==
+                    "application/pdf"
+                ) {
+
+                    message(
+                        "Apenas ficheiros PDF são permitidos."
+                    );
+
+                    continue;
+                }
+
+
+                attachments.push(
+                    file
+                );
+
+            }
+
+
+            renderAttachments();
+
+        }
+
+
+        /*
+         * =====================================================
+         * DIGITALIZAR
+         * =====================================================
+         */
+
+        scanButton.addEventListener(
+            "click",
+            async function () {
+
+                try {
+
+                    scanButton.disabled =
+                        true;
+
+                    downloadButton.style.display =
+                        "none";
+
+
+                    message(
+                        "A digitalizar..."
+                    );
+
+
+                    const result =
+                        await scan26.scan({
+
+                            format:
+                                "pdf",
+
+                            dpi:
+                                300,
+
+                            color:
+                                true,
+
+                            feeder:
+                                true
+
+                        });
+
+
+                    /*
+                     * Guardar o documento
+                     * digitalizado.
+                     */
+
+                    scannedFile =
+                        result.file;
+
+
+                    /*
+                     * Adicionar aos anexos.
+                     */
+
+                    attachments.push(
+                        scannedFile
+                    );
+
+
+                    /*
+                     * Atualizar a área.
+                     */
+
+                    renderAttachments();
+
+
+                    /*
+                     * Mostrar botão
+                     * de download.
+                     */
+
+                    downloadButton.style.display =
+                        "inline-block";
+
+
+                    message(
+                        "Documento digitalizado com sucesso."
+                    );
+
+                }
+                catch (error) {
+
+                    message(
+                        "Erro: " +
+                        error.message
+                    );
+
+                }
+                finally {
+
+                    scanButton.disabled =
+                        false;
+
+                }
+
+            }
+        );
+
+
+        /*
+         * =====================================================
+         * BAIXAR DOCUMENTO DIGITALIZADO
+         * =====================================================
+         */
+
+        downloadButton.addEventListener(
+            "click",
+            function () {
+
+                if (!scannedFile) {
+
+                    message(
+                        "Nenhum documento digitalizado."
+                    );
+
+                    return;
+                }
+
+
+                const url =
+                    URL.createObjectURL(
+                        scannedFile
+                    );
+
+
+                const link =
+                    document.createElement(
+                        "a"
+                    );
+
+
+                link.href =
+                    url;
+
+
+                link.download =
+                    scannedFile.name ||
+                    "documento_digitalizado.pdf";
+
+
+                document.body.appendChild(
+                    link
+                );
+
+
+                link.click();
+
+
+                link.remove();
+
+
+                setTimeout(
+                    function () {
+
+                        URL.revokeObjectURL(
+                            url
+                        );
+
+                    },
+                    1000
+                );
+
+            }
+        );
+
+
+        /*
+         * =====================================================
+         * MOSTRAR ANEXOS
+         * =====================================================
+         */
+
+        function renderAttachments() {
+
+            attachmentsElement.innerHTML =
+                "";
+
+
+            attachments.forEach(
+                function (file, index) {
+
+                    const item =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    item.className =
+                        "attachment";
+
+
+                    /*
+                     * Ícone PDF
+                     */
+
+                    const icon =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    icon.className =
+                        "pdf-icon";
+
+
+                    icon.textContent =
+                        "PDF";
+
+
+                    icon.title =
+                        file.name;
+
+
+                    /*
+                     * Abrir PDF ao clicar
+                     */
+
+                    icon.addEventListener(
+                        "click",
+                        function () {
+
+                            const url =
+                                URL.createObjectURL(
+                                    file
+                                );
+
+
+                            window.open(
+                                url,
+                                "_blank"
+                            );
+
+                        }
+                    );
+
+
+                    /*
+                     * Botão remover
+                     */
+
+                    const remove =
+                        document.createElement(
+                            "button"
+                        );
+
+
+                    remove.className =
+                        "remove";
+
+
+                    remove.type =
+                        "button";
+
+
+                    remove.textContent =
+                        "×";
+
+
+                    remove.title =
+                        "Remover";
+
+
+                    remove.addEventListener(
+                        "click",
+                        function () {
+
+                            if (
+                                file ===
+                                scannedFile
+                            ) {
+
+                                scannedFile =
+                                    null;
+
+                                downloadButton.style.display =
+                                    "none";
+
+                            }
+
+
+                            attachments.splice(
+                                index,
+                                1
+                            );
+
+
+                            renderAttachments();
+
+                        }
+                    );
+
+
+                    item.appendChild(
+                        icon
+                    );
+
+
+                    item.appendChild(
+                        remove
+                    );
+
+
+                    attachmentsElement.appendChild(
+                        item
+                    );
+
+                }
+            );
+
+        }
+
+
+        /*
+         * =====================================================
+         * MENSAGEM
+         * =====================================================
+         */
+
+        function message(text) {
+
+            messageElement.textContent =
+                text;
+
+        }
+
+    </script>
+
+</body>
+</html>
